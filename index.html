@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EuroJeopardy - El Gran Concurso de la Unión Europea</title>
+    <style>
+        /* ==========================================
+           VARIABLES Y CONFIGURACIÓN PREMIUM
+           ========================================== */
+        :root {
+            --eu-blue: #003399;
+            --eu-dark-blue: #001a4d;
+            --eu-gold: #FFCC00;
+            --eu-gold-glow: rgba(255, 204, 0, 0.6);
+            --white: #FFFFFF;
+            --correct-green: #2ecc71;
+            --wrong-red: #e74c3c;
+            --card-100: #3498db;
+            --card-200: #2980b9;
+            --card-400: #9b59b6;
+            --card-800: #8e44ad;
+            --card-1000: #d35400;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at center, var(--eu-blue) 0%, var(--eu-dark-blue) 100%);
+            color: var(--white);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Fondo dinámico de estrellas de la UE */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        /* ==========================================
+           PANTALLAS (Gstión de estados)
+           ========================================== */
+        .screen {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* ==========================================
+           PANTALLA DE REGISTRO e INICIO
+           ========================================== */
+        .welcome-card {
+            background: rgba(0, 26, 77, 0.85);
+            border: 3px solid var(--eu-gold);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 0 30px var(--eu-gold-glow);
+            backdrop-filter: blur(10px);
+        }
+
+        .welcome-card h1 {
+            font-size: 2.8rem;
+            color: var(--eu-gold);
+            text-shadow: 0 0 15px rgba(255, 204, 0, 0.8);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .welcome-card p {
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: #e0e0e0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: var(--eu-gold);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 2px solid #34495e;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--eu-gold);
+            box-shadow: 0 0 10px var(--eu-gold-glow);
+            background: rgba(255,255,255,0.15);
+        }
+
+        .btn-premium {
+            background: linear-gradient(135deg, var(--eu-gold) 0%, #cc9900 100%);
+            color: var(--eu-dark-blue);
+            border: none;
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .btn-premium:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px var(--eu-gold-glow);
+        }
+
+        /* ==========================================
+           INTERFAZ DEL JUEGO PRINCIPAL
+           ========================================== */
+        .game-header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: rgba(0, 26, 77, 0.6);
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        .user-badge {
+            font-size: 1rem;
+            border-left: 4px solid var(--eu-gold);
+            padding-left: 10px;
+        }
+
+        .user-badge span {
+            color: var(--eu-gold);
+            font-weight: bold;
+        }
+
+        .score-board {
+            text-align: right;
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: rgba(255,255,255,0.1);
+            padding: 5px 20px;
+            border-radius: 30px;
+            border: 2px solid var(--eu-gold);
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.3);
+        }
+
+        /* Tablero de Jeopardy */
+        .jeopardy-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .category-header {
+            background: rgba(0, 26, 77, 0.9);
+            border: 2px solid var(--eu-gold);
+            color: var(--eu-gold);
+            padding: 20px 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-radius: 10px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .jeopardy-card {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        /* Colores por nivel de dificultad */
+        .card-100 { border-bottom: 4px solid var(--card-100); color: #cbdff2; }
+        .card-200 { border-bottom: 4px solid var(--card-200); color: #92bfe0; }
+        .card-400 { border-bottom: 4px solid var(--card-400); color: #dfc2ec; }
+        .card-800 { border-bottom: 4px solid var(--card-800); color: #c39bd3; }
+        .card-1000 { border-bottom: 4px solid var(--card-1000); color: #f5cba7; }
+
+        .jeopardy-card:hover:not(.disabled) {
+            transform: translateY(-5px) scale(1.03);
+            box-shadow: 0 10px 20px rgba(255, 204, 0, 0.4);
+            border-color: var(--eu-gold);
+        }
+
+        .jeopardy-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -50%; width: 200%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.1), transparent);
+            transform: skewX(-30deg);
+            transition: 0.5s;
+        }
+
+        .jeopardy-card:hover::after {
+            left: 120%;
+        }
+
+        .jeopardy-card.disabled {
+            background: #2c3e50 !important;
+            border-bottom: 4px solid #7f8c8d !important;
+            color: #7f8c8d !important;
+            cursor: not-allowed;
+            opacity: 0.4;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* ==========================================
+           MODAL DE PREGUNTA (Súper Espectacular)
+           ========================================== */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 10, 30, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, var(--eu-dark-blue) 0%, #002b80 100%);
+            border: 4px solid var(--eu-gold);
+            border-radius: 20px;
+            max-width: 650px;
+            width: 90%;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 50px var(--eu-gold-glow);
+            transform: translateY(-50px);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .timer-container {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.4);
+            border: 3px solid var(--eu-gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin: 0 auto 20px auto;
+            color: var(--eu-gold);
+            box-shadow: 0 0 15px var(--eu-gold-glow);
+        }
+
+        .timer-container.danger {
+            border-color: var(--wrong-red);
+            color: var(--wrong-red);
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); } to { transform: scale(1.1); }
+        }
+
+        .modal-question {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            line-height: 1.4;
+            font-weight: 600;
+        }
+
+        .input-answer {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3);
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .input-answer:focus {
+            outline: none;
+            border-color: var(--eu-gold);
+            box-shadow: 0 0 15px var(--eu-gold-glow);
+        }
+
+        /* Feedback visual */
+        .feedback-message {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-top: 15px;
+            display: none;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .feedback-correct { color: var(--correct-green); text-shadow: 0 0 15px var(--correct-green); }
+        .feedback-wrong { color: var(--wrong-red); text-shadow: 0 0 15px var(--wrong-red); }
+
+        /* ==========================================
+           PANTALLA FINAL
+           ========================================== */
+        .end-card {
+            background: rgba(0, 26, 77, 0.9);
+            border: 4px solid var(--eu-gold);
+            border-radius: 25px;
+            padding: 50px;
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 0 40px rgba(255,204,0,0.5);
+        }
+
+        .end-card h2 {
+            font-size: 3rem;
+            color: var(--eu-gold);
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px var(--eu-gold-glow);
+        }
+
+        .final-score {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.4);
+        }
+
+        .motivation-msg {
+            font-size: 1.3rem;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            color: #cbdff2;
+        }
+
+        /* PARTÍCULAS FX Canvas */
+        #particles-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .jeopardy-board {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .category-header-wrapper:nth-child(n+4), 
+            .jeopardy-card-wrapper:nth-child(5n+4),
+            .jeopardy-card-wrapper:nth-child(5n+5) {
+                /* Manejo dinámico por JS en responsive si es requerido, 
+                   para simplificar mantenemos grid scrollable o compacto */
+            }
+        }
+
+        @media (max-width: 600px) {
+            .jeopardy-board {
+                grid-template-columns: repeat(1, 1fr);
+                gap: 10px;
+            }
+            .category-header {
+                min-height: auto;
+                padding: 10px;
+                margin-top: 15px;
+            }
+            .game-header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            .welcome-card {
+                padding: 20px;
+            }
+            .welcome-card h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particles-canvas"></canvas>
+
+    <div id="welcome-screen" class="screen active">
+        <div class="welcome-card">
+            <h1>EuroJeopardy</h1>
+            <p>Demuestra tus conocimientos sobre la Unión Europea en este fascinante panel de concurso televisivo interactivo. ¡Consigue la máxima puntuación!</p>
+            
+            <form id="register-form" onsubmit="startGame(event)">
+                <div class="form-group">
+                    <label for="username">Nombre</label>
+                    <input type="text" id="username" required placeholder="Ej. Alejandro">
+                </div>
+                <div class="form-group">
+                    <label for="lastname">Apellidos</label>
+                    <input type="text" id="lastname" required placeholder="Ej. García Pérez">
+                </div>
+                <div class="form-group">
+                    <label for="grade">Curso</label>
+                    <input type="text" id="grade" required placeholder="Ej. 4º ESO - Grupo A">
+                </div>
+                <button type="submit" class="btn-premium">Comenzar Juego</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <div class="user-badge">
+                Concursante: <span id="display-name">---</span><br>
+                Curso: <span id="display-grade">---</span>
+            </div>
+            <div style="text-align: center;">
+                <h2 style="color: var(--eu-gold); text-shadow: 0 0 10px var(--eu-gold-glow); font-size: 1.8rem;">EURO PANEL</h2>
+            </div>
+            <div class="score-board">
+                Marcador: <span id="total-score">0</span> pts
+            </div>
+        </div>
+
+        <div id="main-board" class="jeopardy-board"></div>
+    </div>
+
+    <div id="end-screen" class="screen">
+        <div class="end-card">
+            <h2>¡Fin de la Partida!</h2>
+            <p style="font-size: 1.2rem;">Increíble participación,</p>
+            <h3 id="end-player-name" style="color: var(--eu-gold); font-size: 1.8rem; margin: 10px 0;">Jugador</h3>
+            <div class="final-score"><span id="end-score">0</span> Puntos</div>
+            <p id="motivation-message" class="motivation-msg">Mensaje motivador</p>
+            <button class="btn-premium" onclick="restartGame()">Jugar otra vez</button>
+        </div>
+    </div>
+
+    <div id="question-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div id="modal-timer" class="timer-container">20</div>
+            <h3 id="modal-category" style="color: var(--eu-gold); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px;">CATEGORÍA</h3>
+            <div id="modal-value" style="font-weight: bold; margin-bottom: 15px; font-size: 1.1rem;">Valor: 100 Puntos</div>
+            <div id="modal-question-text" class="modal-question">Pregunta de prueba</div>
+            
+            <input type="text" id="answer-input" class="input-answer" placeholder="Escribe tu respuesta aquí..." autocomplete="off">
+            
+            <div>
+                <button id="btn-submit-answer" class="btn-premium" style="margin-top: 0;" onclick="checkAnswer()">Enviar Respuesta</button>
+            </div>
+
+            <div id="modal-feedback" class="feedback-message">¡Correcto!</div>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE PREGUNTAS (Estilo Jeopardy, Nivel 4º ESO) ---
+        const jeopardyData = [
+            {
+                category: "Capitales de Europa",
+                questions: [
+                    { value: 100, q: "¿Cuál es la capital de Francia, conocida mundialmente como la Ciudad de la Luz?", a: ["paris"], hint: "París" },
+                    { value: 200, q: "¿Qué ciudad es la capital oficial de Bélgica y sede principal de la Comisión Europea?", a: ["bruselas"], hint: "Bruselas" },
+                    { value: 400, q: "¿Cuál es la capital de Italia, cruzada por el río Tíber y hogar del Coliseo?", a: ["roma"], hint: "Roma" },
+                    { value: 800, q: "Nombre de la capital de Portugal situada en la desembocadura del río Tajo.", a: ["lisboa"], hint: "Lisboa" },
+                    { value: 1000, q: "¿Qué capital europea está dividida en dos distritos históricos separados por el río Danubio?", a: ["budapest"], hint: "Budapest" }
+                ]
+            },
+            {
+                category: "Comidas típicas",
+                questions: [
+                    { value: 100, q: "Plato tradicional de la cocina española hecho a base de arroz, azafrán y mariscos o carne.", a: ["paella"], hint: "Paella" },
+                    { value: 200, q: "¿Qué país de la UE es internacionalmente famoso por inventar la pizza y la pasta?", a: ["italia"], hint: "Italia" },
+                    { value: 400, q: "El 'Croissant' y la 'Baguette' son productos horneados emblemáticos de la gastronomía de...", a: ["francia"], hint: "Francia" },
+                    { value: 800, q: "¿De qué país de la Unión Europea es originario el famoso queso Feta?", a: ["grecia"], hint: "Grecia" },
+                    { value: 1000, q: "¿En qué país centroeuropeo es el 'Schnitzel' (filete de carne empanado) el plato nacional?", a: ["austria"], hint: "Austria" }
+                ]
+            },
+            {
+                category: "Historia de la UE",
+                questions: [
+                    { value: 100, q: "¿Qué moneda única física entró en circulación en 12 países de la UE en el año 2002?", a: ["euro"], hint: "El Euro" },
+                    { value: 200, q: "¿Qué tratado firmado en 1992 dio origen oficial al nombre de 'Unión Europea'?", a: ["maastricht", "tratado de maastricht"], hint: "Tratado de Maastricht" },
+                    { value: 400, q: "¿Qué histórico muro fue derribado en 1989, permitiendo la posterior reunificación de Alemania?", a: ["muro de berlin", "berlin"], hint: "Muro de Berlín" },
+                    { value: 800, q: "¿Qué país firmó el famoso 'Brexit' abandonando formalmente la Unión Europea?", a: ["reino unido", "inglaterra", "gran bretaña"], hint: "Reino Unido" },
+                    { value: 1000, q: "En 1957 se firmó el tratado fundacional de la Comunidad Económica Europea. ¿En qué ciudad italiana?", a: ["roma", "tratado de roma"], hint: "Roma" }
+                ]
+            },
+            {
+                category: "Banderas y símbolos",
+                questions: [
+                    { value: 100, q: "¿De qué color es el fondo de la bandera oficial de la Unión Europea?", a: ["azul"], hint: "Azul" },
+                    { value: 200, q: "¿Cuántas estrellas doradas forman el círculo de la bandera de la UE?", a: ["12", "doce"], hint: "12" },
+                    { value: 400, q: "¿Qué famoso compositor compuso la música del himno de la UE (Oda a la Alegría)?", a: ["beethoven", "ludwig van beethoven"], hint: "Beethoven" },
+                    { value: 800, q: "¿Qué día del mes de mayo se celebra anualmente el Día de Europa?", a: ["9", "9 de mayo", "nueve"], hint: "9 de mayo" },
+                    { value: 1000, q: "¿Cuál es el lema oficial de la Unión Europea? 'Unida en la...'", a: ["diversidad", "unida en la diversidad"], hint: "Diversidad" }
+                ]
+            },
+            {
+                category: "Idiomas y tradiciones",
+                questions: [
+                    { value: 100, q: "¿Cuál es el idioma oficial más hablado como lengua materna dentro de la Unión Europea?", a: ["aleman"], hint: "Alemán" },
+                    { value: 200, q: "¿Qué famoso programa de intercambio escolar y universitario permite estudiar en toda la UE?", a: ["erasmus", "erasmus+"], hint: "Erasmus" },
+                    { value: 400, q: "¿En qué país de la UE se celebra el Día de San Patricio cada 17 de marzo?", a: ["irlanda"], hint: "Irlanda" },
+                    { value: 800, q: "¿Cómo se llama el alfabeto no latino que utiliza Bulgaria, un estado miembro de la UE?", a: ["cirilico", "alfabeto cirilico"], hint: "Cirílico" },
+                    { value: 1000, q: "¿Qué país de la Unión cuenta con tres idiomas oficiales: francés, alemán y neerlandés?", a: ["belgica"], hint: "Bélgica" }
+                ]
+            }
+        ];
+
+        // --- ESTADOS DE JUEGO ---
+        let score = 0;
+        let answeredCount = 0;
+        const totalQuestions = 25;
+        let currentQuestion = null;
+        let timerInterval = null;
+        let timeLeft = 20;
+
+        // --- SONIDOS NATIVOS SINTETIZADOS (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, type, duration) {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) { console.log("Audio no soportado aún."); }
+        }
+
+        function playSoundCorrect() {
+            playTone(523.25, 'sine', 0.15); // C5
+            setTimeout(() => playTone(659.25, 'sine', 0.3), 100); // E5
+        }
+
+        function playSoundWrong() {
+            playTone(220, 'sawtooth', 0.4); // A3
+        }
+
+        function playSoundTick() {
+            playTone(800, 'square', 0.03);
+        }
+
+        // --- INICIALIZACIÓN DEL JUEGO ---
+        function initBoard() {
+            const board = document.getElementById('main-board');
+            board.innerHTML = '';
+
+            // 1. Renderizar cabeceras de categorías
+            jeopardyData.forEach(cat => {
+                const header = document.createElement('div');
+                header.className = 'category-header';
+                header.innerText = cat.category;
+                board.appendChild(header);
+            });
+
+            // 2. Renderizar las casillas por valor de puntos (Filas de 100, 200, etc.)
+            for(let rowIndex = 0; rowIndex < 5; rowIndex++) {
+                for(let colIndex = 0; colIndex < 5; colIndex++) {
+                    const questionData = jeopardyData[colIndex].questions[rowIndex];
+                    
+                    const card = document.createElement('div');
+                    card.className = `jeopardy-card card-${questionData.value}`;
+                    card.innerText = `${questionData.value}`;
+                    card.id = `card-${colIndex}-${rowIndex}`;
+                    
+                    card.onclick = () => openQuestion(colIndex, rowIndex, card.id);
+                    board.appendChild(card);
+                }
+            }
+        }
+
+        // --- FLUJO: REGISTRO -> JUEGO ---
+        function startGame(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('username').value.trim();
+            const lastname = document.getElementById('lastname').value.trim();
+            const grade = document.getElementById('grade').value.trim();
+
+            if(name && lastname && grade) {
+                document.getElementById('display-name').innerText = `${name} ${lastname}`;
+                document.getElementById('display-grade').innerText = grade;
+                
+                switchScreen('welcome-screen', 'game-screen');
+                initBoard();
+            }
+        }
+
+        function switchScreen(fromId, toId) {
+            document.getElementById(fromId).classList.remove('active');
+            document.getElementById(toId).classList.add('active');
+        }
+
+        // --- MANEJO DE MODAL Y TEMPORIZADOR ---
+        function openQuestion(col, row, cardId) {
+            const card = document.getElementById(cardId);
+            if(card.classList.contains('disabled')) return;
+
+            currentQuestion = {
+                ...jeopardyData[col].questions[row],
+                cardId: cardId,
+                categoryName: jeopardyData[col].category
+            };
+
+            // Setup Modal UI
+            document.getElementById('modal-category').innerText = currentQuestion.categoryName;
+            document.getElementById('modal-value').innerText = `Valor: ${currentQuestion.value} Puntos`;
+            document.getElementById('modal-question-text').innerText = currentQuestion.q;
+            
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.disabled = false;
+            document.getElementById('btn-submit-answer').style.display = 'inline-block';
+            
+            const feedback = document.getElementById('modal-feedback');
+            feedback.style.display = 'none';
+
+            // Reset e inicio del Timer
+            timeLeft = 25;
+            const timerEl = document.getElementById('modal-timer');
+            timerEl.innerText = timeLeft;
+            timerEl.classList.remove('danger');
+
+            document.getElementById('question-modal').classList.add('active');
+            input.focus();
+
+            // Gestionar Enter key
+            input.onkeydown = function(e) {
+                if(e.key === 'Enter') checkAnswer();
+            };
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if(timeLeft <= 5) {
+                    timerEl.classList.add('danger');
+                    playSoundTick();
+                }
+                if(timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timeoutAnswer();
+                }
+            }, 1000);
+        }
+
+        // --- VALIDACIÓN DE RESPUESTAS ---
+        function checkAnswer() {
+            clearInterval(timerInterval);
+            const inputEl = document.getElementById('answer-input');
+            const submitBtn = document.getElementById('btn-submit-answer');
+            
+            inputEl.disabled = true;
+            submitBtn.style.display = 'none';
+
+            // Limpieza de cadena de texto simple para evitar problemas de tildes o mayúsculas
+            let userAnswer = inputEl.value.trim().toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, ""); 
+
+            // Validar si coincide con alguna de las respuestas válidas configuradas
+            const isCorrect = currentQuestion.a.some(ans => {
+                let cleanAns = ans.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                return userAnswer === cleanAns;
+            });
+
+            const feedback = document.getElementById('modal-feedback');
+            feedback.style.display = 'block';
+
+            if(isCorrect) {
+                score += currentQuestion.value;
+                feedback.innerText = "¡Correcto!";
+                feedback.className = "feedback-message feedback-correct";
+                playSoundCorrect();
+                triggerConfetti();
+            } else {
+                score -= currentQuestion.value;
+                feedback.innerText = `Incorrecto (Era: ${currentQuestion.hint})`;
+                feedback.className = "feedback-message feedback-wrong";
+                playSoundWrong();
+            }
+
+            updateScoreUI();
+            finalizeCardTurn();
+        }
+
+        function timeoutAnswer() {
+            document.getElementById('answer-input').disabled = true;
+            document.getElementById('btn-submit-answer').style.display = 'none';
+            
+            score -= currentQuestion.value;
+            updateScoreUI();
+
+            const feedback = document.getElementById('modal-feedback');
+            feedback.style.display = 'block';
+            feedback.innerText = `¡Tiempo Agotado! (${currentQuestion.hint})`;
+            feedback.className = "feedback-message feedback-wrong";
+            playSoundWrong();
+
+            finalizeCardTurn();
+        }
+
+        function finalizeCardTurn() {
+            // Desactivar la tarjeta del tablero
+            document.getElementById(currentQuestion.cardId).classList.add('disabled');
+            answeredCount++;
+
+            setTimeout(() => {
+                document.getElementById('question-modal').classList.remove('active');
+                if(answeredCount >= totalQuestions) {
+                    setTimeout(endGameSession, 1000);
+                }
+            }, 3000);
+        }
+
+        function updateScoreUI() {
+            document.getElementById('total-score').innerText = score;
+        }
+
+        // --- FINAL DEL JUEGO ---
+        function endGameSession() {
+            document.getElementById('end-player-name').innerText = document.getElementById('username').value;
+            document.getElementById('end-score').innerText = score;
+            
+            let message = "";
+            if (score >= 15000) {
+                message = "¡Excelente! Nivel supremo de Euro-conocimiento. Podrías trabajar de diplomático en Bruselas perfectamente.";
+            } else if (score >= 8000) {
+                message = "¡Muy bien! Tienes una cultura general sólida sobre Europa y sus instituciones. ¡Felicidades!";
+            } else if (score >= 0) {
+                message = "¡Buen intento! Has aprobado, pero te vendría bien repasar algunos conceptos clave de geografía e historia de la UE.";
+            } else {
+                message = "Vaya, parece que el panel te ha jugado una mala pasada. ¡No te rindas! Vuelve a intentarlo para mejorar tu puntuación.";
+            }
+            
+            document.getElementById('motivation-message').innerText = message;
+            switchScreen('game-screen', 'end-screen');
+        }
+
+        function restartGame() {
+            score = 0;
+            answeredCount = 0;
+            updateScoreUI();
+            switchScreen('end-screen', 'welcome-screen');
+            document.getElementById('register-form').reset();
+        }
+
+        // ==========================================
+        // SITEMA DE PARTÍCULAS (EFECTO LUCES/CELEBRACIÓN)
+        // ==========================================
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 6 + 4;
+                this.speedX = Math.random() * 8 - 4;
+                this.speedY = Math.random() * -10 - 4;
+                this.color = `hsl(${Math.random() * 40 + 45}, 100%, 50%)`; // Tonalidades oro/amarillo
+                this.alpha = 1;
+                this.gravity = 0.2;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.speedY += this.gravity;
+                this.alpha -= 0.015;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function triggerConfetti() {
+            const startX = window.innerWidth / 2;
+            const startY = window.innerHeight * 0.7;
+            for (let i = 0; i < 60; i++) {
+                particles.push(new Particle(startX, startY));
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles = particles.filter(p => p.alpha > 0);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+    </script>
+</body>
+</html>
